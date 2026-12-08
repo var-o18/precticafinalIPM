@@ -26,7 +26,9 @@ var I18N = (function () {
       'exams.createPlan': 'Crear plan',
       'exams.caption': 'Asignaturas ordenadas por fecha de examen',
       'exams.empty': 'Aún no has añadido ninguna asignatura. Empieza con «+ Añadir asignatura».',
-      'exams.next': 'Próximo examen: {name}, {date} ({days})',
+      'exams.nextLabel': 'Próximo examen',
+      'nextDays.one': 'día',
+      'nextDays.other': 'días',
       'exams.passed': 'Ya pasó',
       'exams.today': 'Hoy',
       'col.subject': 'Asignatura',
@@ -171,7 +173,63 @@ var I18N = (function () {
       'settings.keys.undo': 'deshacer la última asignatura eliminada.',
       'toast.settings': 'Ajuste guardado.',
       'toast.sample': 'Datos de ejemplo cargados.',
-      'toast.reset': 'Se han borrado todos los datos.'
+      'toast.reset': 'Se han borrado todos los datos.',
+
+      'nav.calendar': 'Calendario',
+      'nav.stats': 'Estadísticas',
+      'examCount.one': '{n} examen',
+      'examCount.other': '{n} exámenes',
+
+      'cal.title': 'Calendario',
+      'cal.prev': 'Mes anterior',
+      'cal.next': 'Mes siguiente',
+      'cal.thisMonth': 'Este mes',
+      'cal.summary': 'Este mes: {exams} y {hours} de estudio planificadas.',
+      'cal.hint': 'Pulsa el número de un día con estudio para verlo en Mi plan.',
+      'cal.caption': 'Calendario de {month}: exámenes y horas de estudio de cada día',
+      'cal.examSr': 'Examen:',
+      'cal.study': 'de estudio',
+      'cal.studyDone': 'de estudio, todo hecho',
+      'cal.goWeek': '{date}: ver la semana en Mi plan',
+
+      'stats.title': 'Estadísticas',
+      'stats.empty': 'Las estadísticas aparecen cuando tienes un plan. Créalo en tres pasos.',
+      'stats.studied': 'Horas estudiadas',
+      'stats.studied.of': 'de {total} planificadas',
+      'stats.progress': 'Progreso total',
+      'stats.progress.of': 'de {total} necesarias',
+      'stats.sessions': 'Sesiones hechas',
+      'stats.sessions.of': 'de {total} sesiones',
+      'stats.left': 'Hasta el último examen',
+      'stats.bySubject': 'Horas por asignatura',
+      'stats.col.subject': 'Asignatura',
+      'stats.col.done': 'Estudiadas',
+      'stats.col.planned': 'Planificadas',
+      'stats.col.needed': 'Necesarias',
+      'stats.col.progress': 'Progreso',
+      'stats.col.week': 'Semana',
+      'stats.byWeek': 'Horas por semana',
+      'stats.byWeek.hint': 'Cada columna es una semana: la parte clara es lo planificado y la oscura lo ya estudiado.',
+      'stats.legend.planned': 'Planificadas',
+      'stats.legend.done': 'Estudiadas',
+      'stats.week.caption': 'Horas planificadas y estudiadas en cada semana',
+
+      'settings.theme.legend': 'Apariencia',
+      'settings.theme.system': 'Como el sistema',
+      'settings.theme.light': 'Claro',
+      'settings.theme.dark': 'Oscuro',
+      'settings.theme.hint': 'El modo oscuro cansa menos la vista si estudias de noche.',
+      'settings.backup': 'Copia de seguridad',
+      'settings.backup.hint': 'Guarda tus datos en un archivo para pasarlos a otro ordenador o no perderlos.',
+      'settings.export': 'Descargar copia',
+      'settings.import': 'Cargar copia',
+      'err.import': 'Ese archivo no es una copia de PlanEx. Elige el archivo .json que descargaste con «Descargar copia».',
+      'dlg.import.title': '¿Cargar la copia de seguridad?',
+      'dlg.import.body': 'Tus asignaturas y tu plan actuales se sustituirán por los del archivo «{file}».',
+      'dlg.import.ok': 'Cargar copia',
+      'toast.exported': 'Copia descargada: {file}.',
+      'toast.imported': 'Copia cargada: {subjects}.',
+      'plan.print': 'Imprimir'
     },
 
     en: {
@@ -196,7 +254,9 @@ var I18N = (function () {
       'exams.createPlan': 'Create plan',
       'exams.caption': 'Subjects sorted by exam date',
       'exams.empty': 'You haven’t added any subjects yet. Start with “+ Add subject”.',
-      'exams.next': 'Next exam: {name}, {date} ({days})',
+      'exams.nextLabel': 'Next exam',
+      'nextDays.one': 'day left',
+      'nextDays.other': 'days left',
       'exams.passed': 'Past',
       'exams.today': 'Today',
       'col.subject': 'Subject',
@@ -341,7 +401,63 @@ var I18N = (function () {
       'settings.keys.undo': 'undo the last deleted subject.',
       'toast.settings': 'Setting saved.',
       'toast.sample': 'Sample data loaded.',
-      'toast.reset': 'All data has been deleted.'
+      'toast.reset': 'All data has been deleted.',
+
+      'nav.calendar': 'Calendar',
+      'nav.stats': 'Statistics',
+      'examCount.one': '{n} exam',
+      'examCount.other': '{n} exams',
+
+      'cal.title': 'Calendar',
+      'cal.prev': 'Previous month',
+      'cal.next': 'Next month',
+      'cal.thisMonth': 'This month',
+      'cal.summary': 'This month: {exams} and {hours} of planned study.',
+      'cal.hint': 'Press the number of a day with study to see it in My plan.',
+      'cal.caption': 'Calendar for {month}: exams and study hours for each day',
+      'cal.examSr': 'Exam:',
+      'cal.study': 'of study',
+      'cal.studyDone': 'of study, all done',
+      'cal.goWeek': '{date}: see the week in My plan',
+
+      'stats.title': 'Statistics',
+      'stats.empty': 'Statistics appear once you have a plan. Create it in three steps.',
+      'stats.studied': 'Hours studied',
+      'stats.studied.of': 'of {total} planned',
+      'stats.progress': 'Overall progress',
+      'stats.progress.of': 'of {total} needed',
+      'stats.sessions': 'Sessions done',
+      'stats.sessions.of': 'of {total} sessions',
+      'stats.left': 'Until the last exam',
+      'stats.bySubject': 'Hours by subject',
+      'stats.col.subject': 'Subject',
+      'stats.col.done': 'Studied',
+      'stats.col.planned': 'Planned',
+      'stats.col.needed': 'Needed',
+      'stats.col.progress': 'Progress',
+      'stats.col.week': 'Week',
+      'stats.byWeek': 'Hours by week',
+      'stats.byWeek.hint': 'Each column is a week: the light part is what is planned and the dark part what you have already studied.',
+      'stats.legend.planned': 'Planned',
+      'stats.legend.done': 'Studied',
+      'stats.week.caption': 'Planned and studied hours for each week',
+
+      'settings.theme.legend': 'Appearance',
+      'settings.theme.system': 'Same as system',
+      'settings.theme.light': 'Light',
+      'settings.theme.dark': 'Dark',
+      'settings.theme.hint': 'Dark mode is easier on the eyes if you study at night.',
+      'settings.backup': 'Backup',
+      'settings.backup.hint': 'Save your data to a file to move it to another computer or keep it safe.',
+      'settings.export': 'Download backup',
+      'settings.import': 'Load backup',
+      'err.import': 'That file is not a PlanEx backup. Choose the .json file you downloaded with “Download backup”.',
+      'dlg.import.title': 'Load the backup?',
+      'dlg.import.body': 'Your current subjects and plan will be replaced by those in “{file}”.',
+      'dlg.import.ok': 'Load backup',
+      'toast.exported': 'Backup downloaded: {file}.',
+      'toast.imported': 'Backup loaded: {subjects}.',
+      'plan.print': 'Print'
     }
   };
 
@@ -401,6 +517,15 @@ var I18N = (function () {
     return f.format(aDate(desde)) + ' – ' + f.format(aDate(hasta));
   }
 
+  function fmtMonth(fecha) {
+    var texto = formateador({ month: 'long', year: 'numeric' }).format(aDate(fecha));
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+  }
+
+  function fmtShortDate(fecha) {
+    return formateador({ day: 'numeric', month: 'short' }).format(aDate(fecha)).replace('.', '');
+  }
+
   function weekdayName(fecha, estilo) {
     var nombre = formateador({ weekday: estilo || 'short' }).format(aDate(fecha)).replace('.', '');
     return nombre.charAt(0).toUpperCase() + nombre.slice(1);
@@ -455,6 +580,8 @@ var I18N = (function () {
     fmtDateLong: fmtDateLong,
     fmtDateNoYear: fmtDateNoYear,
     fmtRange: fmtRange,
+    fmtMonth: fmtMonth,
+    fmtShortDate: fmtShortDate,
     weekdayName: weekdayName,
     dayNumber: dayNumber,
     fmtNum: fmtNum,

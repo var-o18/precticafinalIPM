@@ -6,8 +6,16 @@
   var t = I.t;
 
   var CLAVE_GUARDADO = 'planex-v1';
-  var RUTAS = ['examenes', 'plan', 'crear-plan', 'ajustes'];
-  var TITULOS = { examenes: 'nav.exams', plan: 'nav.plan', 'crear-plan': 'wiz.title', ajustes: 'nav.settings' };
+  var RUTAS = ['examenes', 'plan', 'crear-plan', 'calendario', 'estadisticas', 'ajustes'];
+  var TITULOS = {
+    examenes: 'nav.exams',
+    plan: 'nav.plan',
+    'crear-plan': 'wiz.title',
+    calendario: 'nav.calendar',
+    estadisticas: 'nav.stats',
+    ajustes: 'nav.settings'
+  };
+  var TEMAS = ['system', 'light', 'dark'];
   var DIFICULTADES = ['low', 'medium', 'high'];
   var CAMPOS_FORMULARIO = ['name', 'date', 'hours'];
   // Un lunes cualquiera: sirve para sacar los nombres de los días con Intl.
@@ -36,6 +44,15 @@
     return String(texto).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
+  }
+
+  function primerDiaDelMes(fecha) {
+    return fecha.slice(0, 8) + '01';
+  }
+
+  function sumarMeses(mes, n) {
+    var p = mes.split('-').map(Number);
+    return new Date(Date.UTC(p[0], p[1] - 1 + n, 1)).toISOString().slice(0, 10);
   }
 
   function mediaHora(x) {
@@ -80,7 +97,7 @@
       plan: null,
       excluded: [],
       wizard: { step: 1, draft: null },
-      settings: { block: 1 },
+      settings: { block: 1, theme: 'system' },
       seq: 5
     };
   }
@@ -114,6 +131,7 @@
   var pantalla = {
     ruta: 'examenes',
     inicioSemana: P.startOfWeek(HOY),
+    mes: primerDiaDelMes(HOY),
     editandoId: null,
     abridorFormulario: null,
     erroresFormulario: {},
@@ -307,11 +325,14 @@
     var caja = $('#next-exam');
     caja.hidden = !proximo;
     if (!proximo) return;
-    caja.textContent = t('exams.next', {
-      name: proximo.name,
-      date: I.fmtDateNoYear(proximo.examDate),
-      days: I.plural('days', P.diffDays(HOY, proximo.examDate))
-    });
+    var dias = P.diffDays(HOY, proximo.examDate);
+    caja.className = 'next-exam c' + proximo.color;
+    caja.innerHTML =
+      '<p class="next-exam__label">' + esc(t('exams.nextLabel')) + '</p>' +
+      '<p class="next-exam__name">' + esc(proximo.name) + '</p>' +
+      '<p class="next-exam__date">' + esc(I.fmtDateLong(proximo.examDate)) + '</p>' +
+      '<p class="next-exam__count"><span class="next-exam__num">' + esc(I.fmtNum(dias)) + '</span> ' +
+        esc(I.plural('nextDays', dias)) + '</p>';
   }
 
   function textoDiasRestantes(fecha) {
@@ -874,6 +895,7 @@
     $('#plan-content').hidden = !hay;
     $('#week-nav').hidden = !hay;
     $('#btn-regen').hidden = !hay;
+    $('#btn-print').hidden = !hay;
     // El título de la semana nunca debe quedar vacío, aunque esté oculto (WAVE lo marca como error).
     $('#week-range').textContent = t('plan.week', {
       range: I.fmtRange(pantalla.inicioSemana, P.addDays(pantalla.inicioSemana, 6))
@@ -964,7 +986,7 @@
     var conSesiones = asignaturasOrdenadas().filter(function (a) { return sesionesDe(a.id).length; });
     var filas = conSesiones.map(function (a) {
       var progreso = progresoDe(a);
-      return '<div class="prog-item">' +
+      return '<div class="prog-item c' + a.color + '">' +
         '<div class="row"><span>' + esc(a.name) + '</span><span>' + esc(I.fmtPct(progreso)) + '</span></div>' +
         htmlBarra(progreso, true) +
       '</div>';
@@ -1033,9 +1055,339 @@
     if (boton) confirmarRegenerar(boton);
   }
 
+  function limitesDeMeses() {
+    var fechas = [HOY]
+      .concat(datos.sessions.map(function (s) { return s.date; }))
+      .concat(datos.subjects.map(function (a) { return a.examDate; }))
+      .sort();
+    return { primero: primerDiaDelMes(fechas[0]), ultimo: primerDiaDelMes(fechas[fechas.length - 1]) };
+  }
+
+  function pintarCalendario() {
+    var limites = limitesDeMeses();
+    if (pantalla.mes < limites.primero) pantalla.mes = limites.primero;
+    if (pantalla.mes > limites.ultimo) pantalla.mes = limites.ultimo;
+
+    var mes = pantalla.mes;
+    var siguiente = sumarMeses(mes, 1);
+    var nombre = I.fmtMonth(mes);
+    var delMes = function (fecha) { return fecha >= mes && fecha < siguiente; };
+
+    $('#month-name').textContent = nombre;
+    $('#btn-prev-month').disabled = mes <= limites.primero;
+    $('#btn-next-month').disabled = mes >= limites.ultimo;
+    $('#btn-this-month').disabled = mes === primerDiaDelMes(HOY);
+
+    var examenes = datos.subjects.filter(function (a) { return delMes(a.examDate); });
+    var horas = sumar(datos.sessions.filter(function (s) { return delMes(s.date); }), function (s) { return s.hours; });
+    $('#cal-summary').textContent = t('cal.summary', {
+      exams: I.plural('examCount', examenes.length),
+      hours: I.fmtHours(horas)
+    });
+
+    var cabecera = '';
+    for (var i = 0; i < 7; i++) {
+      var dia = P.addDays(UN_LUNES, i);
+      cabecera += '<th scope="col"><span aria-hidden="true">' + esc(I.weekdayName(dia, 'short')) + '</span>' +
+        '<span class="sr-only">' + esc(I.weekdayName(dia, 'long')) + '</span></th>';
+    }
+
+    var filas = '';
+    var fecha = P.startOfWeek(mes);
+    while (fecha < siguiente) {
+      filas += '<tr>';
+      for (var d = 0; d < 7; d++) {
+        filas += delMes(fecha) ? htmlDiaCalendario(fecha) : '<td class="cal-day cal-day--out"></td>';
+        fecha = P.addDays(fecha, 1);
+      }
+      filas += '</tr>';
+    }
+
+    $('#cal-grid').innerHTML =
+      '<table class="cal">' +
+        '<caption class="sr-only">' + esc(t('cal.caption', { month: nombre })) + '</caption>' +
+        '<thead><tr>' + cabecera + '</tr></thead>' +
+        '<tbody>' + filas + '</tbody>' +
+      '</table>';
+  }
+
+  function htmlDiaCalendario(fecha) {
+    var esHoy = fecha === HOY;
+    var sesiones = datos.sessions.filter(function (s) { return s.date === fecha; });
+    var examenes = asignaturasOrdenadas().filter(function (a) { return a.examDate === fecha; });
+    var horas = sumar(sesiones, function (s) { return s.hours; });
+    var todoHecho = sesiones.length > 0 && sesiones.every(function (s) { return s.done; });
+
+    var numero = '<span aria-hidden="true">' + esc(I.dayNumber(fecha)) + '</span>';
+    var cabeza = sesiones.length
+      ? '<button type="button" class="cal-day__num" data-date="' + fecha + '">' + numero +
+          '<span class="sr-only">' + esc(t('cal.goWeek', { date: I.fmtDateNoYear(fecha) })) + '</span></button>'
+      : '<span class="cal-day__num">' + numero + '<span class="sr-only">' + esc(I.fmtDateNoYear(fecha)) + '</span></span>';
+    if (esHoy) cabeza += '<span class="badge">' + esc(t('plan.today')) + '</span>';
+
+    var contenido = examenes.map(function (a) {
+      return '<span class="cal-exam c' + a.color + '"><span class="sr-only">' + esc(t('cal.examSr')) + ' </span>' + esc(a.name) + '</span>';
+    }).join('');
+
+    if (horas) {
+      var colores = sesiones
+        .map(function (s) { var a = buscarAsignatura(s.subjectId); return a ? a.color : 0; })
+        .filter(function (color, i, lista) { return lista.indexOf(color) === i; });
+      contenido += '<span class="cal-study' + (todoHecho ? ' is-done' : '') + '">' +
+        '<span class="cal-dots" aria-hidden="true">' +
+          colores.map(function (color) { return '<i class="c' + color + '"></i>'; }).join('') +
+        '</span>' +
+        esc(I.fmtHours(horas)) +
+        '<span class="sr-only"> ' + esc(t(todoHecho ? 'cal.studyDone' : 'cal.study')) + '</span>' +
+        (todoHecho ? '<span aria-hidden="true"> ✓</span>' : '') +
+      '</span>';
+    }
+
+    return '<td class="cal-day' + (esHoy ? ' cal-day--today' : '') + '">' +
+      '<div class="cal-day__head">' + cabeza + '</div>' + contenido + '</td>';
+  }
+
+  function cambiarMes(direccion, boton) {
+    pantalla.mes = sumarMeses(pantalla.mes, direccion);
+    pintarCalendario();
+    if (boton.disabled) {
+      (direccion < 0 ? $('#btn-next-month') : $('#btn-prev-month')).focus();
+    }
+  }
+
+  function irAEsteMes() {
+    pantalla.mes = primerDiaDelMes(HOY);
+    pintarCalendario();
+    $('#month-name').focus();
+  }
+
+  function alPulsarEnCalendario(e) {
+    var dia = e.target.closest('button[data-date]');
+    if (!dia) return;
+    pantalla.inicioSemana = P.startOfWeek(dia.dataset.date);
+    location.hash = '#plan';
+  }
+
+  function pintarEstadisticas() {
+    var hay = hayPlan();
+    $('#stats-empty').hidden = hay;
+    $('#stats-content').hidden = !hay;
+    if (!hay) return;
+
+    var asignaturas = asignaturasOrdenadas().filter(function (a) { return sesionesDe(a.id).length; });
+    var planificadas = sumar(datos.sessions, function (s) { return s.hours; });
+    var hechas = sumar(sesionesHechas(), function (s) { return s.hours; });
+    var necesarias = sumar(asignaturas, function (a) { return P.horasNecesarias(a); });
+    var ultimo = ultimoExamen(asignaturas);
+
+    var datosTarjetas = [
+      { label: t('stats.studied'), value: I.fmtHours(hechas), detail: t('stats.studied.of', { total: I.fmtHours(planificadas) }) },
+      { label: t('stats.progress'), value: I.fmtPct(necesarias ? Math.min(1, hechas / necesarias) : 0), detail: t('stats.progress.of', { total: I.fmtHours(necesarias) }) },
+      { label: t('stats.sessions'), value: I.fmtNum(sesionesHechas().length), detail: t('stats.sessions.of', { total: I.fmtNum(datos.sessions.length) }) },
+      { label: t('stats.left'), value: I.plural('days', Math.max(0, P.diffDays(HOY, ultimo))), detail: I.fmtDateNoYear(ultimo) }
+    ];
+    $('#stats-tiles').innerHTML = datosTarjetas.map(function (d) {
+      return '<li class="stat"><p class="stat__label">' + esc(d.label) + '</p>' +
+        '<p class="stat__value">' + esc(d.value) + '</p>' +
+        '<p class="stat__detail">' + esc(d.detail) + '</p></li>';
+    }).join('');
+
+    pintarHorasPorAsignatura(asignaturas);
+    pintarHorasPorSemana();
+  }
+
+  function pintarHorasPorAsignatura(asignaturas) {
+    var filas = asignaturas.map(function (a) {
+      var necesarias = P.horasNecesarias(a);
+      var planificadas = sumar(sesionesDe(a.id), function (s) { return s.hours; });
+      var hechas = horasHechas(a.id);
+      var parte = function (x) { return necesarias ? Math.min(100, Math.round(x / necesarias * 100)) : 0; };
+      return '<tr class="c' + a.color + '">' +
+        '<th scope="row" class="subj-cell">' + esc(a.name) + '</th>' +
+        '<td>' + esc(I.fmtHours(hechas)) + '</td>' +
+        '<td>' + esc(I.fmtHours(planificadas)) + '</td>' +
+        '<td>' + esc(I.fmtHours(necesarias)) + '</td>' +
+        '<td><span class="progress-cell">' +
+          '<span class="bar bar--stack" aria-hidden="true">' +
+            '<span class="bar__plan" style="width:' + parte(planificadas) + '%"></span>' +
+            '<span class="bar__done" style="width:' + parte(hechas) + '%"></span>' +
+          '</span>' +
+          '<span>' + esc(I.fmtPct(progresoDe(a))) + '</span>' +
+        '</span></td>' +
+      '</tr>';
+    }).join('');
+
+    $('#stats-subjects').innerHTML =
+      '<table class="data-table">' +
+        '<caption class="sr-only">' + esc(t('stats.bySubject')) + '</caption>' +
+        '<thead><tr>' +
+          '<th scope="col">' + esc(t('stats.col.subject')) + '</th>' +
+          '<th scope="col">' + esc(t('stats.col.done')) + '</th>' +
+          '<th scope="col">' + esc(t('stats.col.planned')) + '</th>' +
+          '<th scope="col">' + esc(t('stats.col.needed')) + '</th>' +
+          '<th scope="col">' + esc(t('stats.col.progress')) + '</th>' +
+        '</tr></thead>' +
+        '<tbody>' + filas + '</tbody>' +
+      '</table>';
+  }
+
+  // El gráfico es solo visual; la misma información va en una tabla para el lector de pantalla.
+  function pintarHorasPorSemana() {
+    var limites = limitesDeSemanas();
+    var semanas = [];
+    for (var inicio = limites.primera; inicio <= limites.ultima; inicio = P.addDays(inicio, 7)) {
+      var fin = P.addDays(inicio, 6);
+      var deLaSemana = datos.sessions.filter(function (s) { return s.date >= inicio && s.date <= fin; });
+      semanas.push({
+        inicio: inicio,
+        planificadas: sumar(deLaSemana, function (s) { return s.hours; }),
+        hechas: sumar(deLaSemana, function (s) { return s.done ? s.hours : 0; })
+      });
+    }
+    var maximo = Math.max.apply(null, semanas.map(function (s) { return s.planificadas; }).concat([1]));
+    var estaSemana = P.startOfWeek(HOY);
+
+    var columnas = semanas.map(function (s) {
+      var alto = Math.round(s.planificadas / maximo * 100);
+      var hecho = s.planificadas ? Math.round(s.hechas / s.planificadas * 100) : 0;
+      return '<div class="chart__col' + (s.inicio === estaSemana ? ' is-current' : '') + '">' +
+        '<span class="chart__val">' + esc(I.fmtNum(s.planificadas)) + '</span>' +
+        '<div class="chart__track"><div class="chart__bar" style="height:' + alto + '%">' +
+          '<div class="chart__done" style="height:' + hecho + '%"></div></div></div>' +
+        '<span class="chart__label">' + esc(I.fmtShortDate(s.inicio)) + '</span>' +
+      '</div>';
+    }).join('');
+
+    var filas = semanas.map(function (s) {
+      return '<tr><th scope="row">' + esc(I.fmtRange(s.inicio, P.addDays(s.inicio, 6))) + '</th>' +
+        '<td>' + esc(I.fmtHours(s.planificadas)) + '</td><td>' + esc(I.fmtHours(s.hechas)) + '</td></tr>';
+    }).join('');
+
+    $('#stats-weeks').innerHTML =
+      '<div class="chart" aria-hidden="true">' + columnas + '</div>' +
+      '<table class="sr-only">' +
+        '<caption>' + esc(t('stats.week.caption')) + '</caption>' +
+        '<thead><tr><th scope="col">' + esc(t('stats.col.week')) + '</th>' +
+          '<th scope="col">' + esc(t('stats.col.planned')) + '</th>' +
+          '<th scope="col">' + esc(t('stats.col.done')) + '</th></tr></thead>' +
+        '<tbody>' + filas + '</tbody>' +
+      '</table>';
+  }
+
+  var sistemaOscuro = window.matchMedia('(prefers-color-scheme: dark)');
+
+  // «Como el sistema» se resuelve aquí para que el CSS solo tenga que conocer data-theme="dark".
+  function aplicarTema() {
+    var tema = datos.settings.theme || 'system';
+    var oscuro = tema === 'dark' || (tema === 'system' && sistemaOscuro.matches);
+    document.documentElement.setAttribute('data-theme', oscuro ? 'dark' : 'light');
+  }
+
+  function alCambiarTema(e) {
+    datos.settings.theme = e.target.value;
+    guardar();
+    aplicarTema();
+    mostrarMensaje(t('toast.settings'));
+  }
+
+  function exportarDatos() {
+    var nombre = 'planex-' + HOY + '.json';
+    var archivo = new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' });
+    var enlace = document.createElement('a');
+    enlace.href = URL.createObjectURL(archivo);
+    enlace.download = nombre;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(function () { URL.revokeObjectURL(enlace.href); }, 1000);
+    mostrarMensaje(t('toast.exported', { file: nombre }));
+  }
+
+  function elegirCopia() {
+    mostrarError($('#err-import'), '');
+    $('#file-import').value = '';
+    $('#file-import').click();
+  }
+
+  function alElegirCopia(e) {
+    var archivo = e.target.files[0];
+    if (!archivo) return;
+    var lector = new FileReader();
+    lector.onload = function () {
+      var nuevos = leerCopia(lector.result);
+      if (!nuevos) {
+        mostrarError($('#err-import'), t('err.import'));
+        $('#btn-import').focus();
+        return;
+      }
+      pedirConfirmacion({
+        title: t('dlg.import.title'),
+        body: [t('dlg.import.body', { file: archivo.name }), t('dlg.irreversible')],
+        ok: t('dlg.import.ok'),
+        opener: $('#btn-import'),
+        onConfirm: function () {
+          sustituirDatos(nuevos);
+          mostrarMensaje(t('toast.imported', { subjects: I.plural('subjects', nuevos.subjects.length) }));
+          return null;
+        }
+      });
+    };
+    lector.readAsText(archivo);
+  }
+
+  // Solo se aceptan copias con la forma que guarda PlanEx; el idioma y la apariencia actuales se mantienen.
+  function leerCopia(texto) {
+    var copia;
+    try {
+      copia = JSON.parse(texto);
+    } catch (e) {
+      return null;
+    }
+    var esFecha = function (f) { return typeof f === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f); };
+    var esNumero = function (n) { return typeof n === 'number' && isFinite(n) && n >= 0; };
+    if (!copia || copia.version !== 1 ||
+        !Array.isArray(copia.subjects) || !Array.isArray(copia.sessions) ||
+        !Array.isArray(copia.availability) || copia.availability.length !== 7 ||
+        !copia.availability.every(esNumero)) return null;
+
+    var asignaturasBien = copia.subjects.every(function (a) {
+      return a && typeof a.id === 'string' && typeof a.name === 'string' && a.name.trim() &&
+        esFecha(a.examDate) && DIFICULTADES.indexOf(a.difficulty) !== -1 && esNumero(a.hours);
+    });
+    var sesionesBien = copia.sessions.every(function (s) {
+      return s && typeof s.id === 'string' && typeof s.subjectId === 'string' && esFecha(s.date) && esNumero(s.hours);
+    });
+    if (!asignaturasBien || !sesionesBien) return null;
+
+    var ids = copia.subjects.concat(copia.sessions).map(function (x) { return Number(x.id.slice(1)) || 0; });
+    return {
+      version: 1,
+      lang: datos.lang,
+      subjects: copia.subjects.map(function (a) {
+        return { id: a.id, name: a.name, examDate: a.examDate, difficulty: a.difficulty, hours: a.hours,
+          color: [0, 1, 2, 3].indexOf(a.color) !== -1 ? a.color : 0 };
+      }),
+      availability: copia.availability,
+      sessions: copia.sessions.filter(function (s) {
+        return copia.subjects.some(function (a) { return a.id === s.subjectId; });
+      }).map(function (s) {
+        return { id: s.id, subjectId: s.subjectId, date: s.date, hours: s.hours, review: !!s.review, done: !!s.done };
+      }),
+      plan: copia.plan && typeof copia.plan === 'object' ? copia.plan : null,
+      excluded: Array.isArray(copia.excluded) ? copia.excluded : [],
+      wizard: { step: 1, draft: null },
+      settings: { block: copia.settings && copia.settings.block === 0.5 ? 0.5 : 1, theme: datos.settings.theme || 'system' },
+      seq: Math.max.apply(null, ids.concat([0])) + 1
+    };
+  }
+
   function pintarAjustes() {
     $$('input[name="block"]').forEach(function (opcion) {
       opcion.checked = Number(opcion.value) === datos.settings.block;
+    });
+    var tema = TEMAS.indexOf(datos.settings.theme) !== -1 ? datos.settings.theme : 'system';
+    $$('input[name="theme"]').forEach(function (opcion) {
+      opcion.checked = opcion.value === tema;
     });
   }
 
@@ -1074,6 +1426,7 @@
   }
 
   function sustituirDatos(nuevos) {
+    nuevos.settings.theme = datos.settings.theme || 'system';
     datos = nuevos;
     pantalla.erroresFormulario = {};
     pantalla.erroresAsistente = {};
@@ -1158,6 +1511,8 @@
     pintarExamenes();
     pintarAsistente();
     pintarPlan();
+    pintarCalendario();
+    pintarEstadisticas();
     pintarAjustes();
   }
 
@@ -1207,11 +1562,24 @@
     $('#plan-notices').addEventListener('click', alPulsarEnAvisos);
 
     $$('input[name="block"]').forEach(function (opcion) { opcion.addEventListener('change', alCambiarBloque); });
+    $('#btn-print').addEventListener('click', function () { window.print(); });
+
+    $('#cal-grid').addEventListener('click', alPulsarEnCalendario);
+    $('#btn-prev-month').addEventListener('click', function (e) { cambiarMes(-1, e.currentTarget); });
+    $('#btn-next-month').addEventListener('click', function (e) { cambiarMes(1, e.currentTarget); });
+    $('#btn-this-month').addEventListener('click', irAEsteMes);
+
+    $$('input[name="theme"]').forEach(function (opcion) { opcion.addEventListener('change', alCambiarTema); });
+    sistemaOscuro.addEventListener('change', aplicarTema);
+    $('#btn-export').addEventListener('click', exportarDatos);
+    $('#btn-import').addEventListener('click', elegirCopia);
+    $('#file-import').addEventListener('change', alElegirCopia);
     $('#btn-sample').addEventListener('click', confirmarDatosDeEjemplo);
     $('#btn-reset').addEventListener('click', confirmarBorrarTodo);
   }
 
   function iniciar() {
+    aplicarTema();
     crearCamposHoras();
     I.setLang(datos.lang);
     document.documentElement.lang = I.getLang();

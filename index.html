@@ -13,11 +13,11 @@
     <div class="topbar__inner">
       <a class="logo" href="#examenes">
         <svg class="logo__icon" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-          <rect x="2" y="5" width="24" height="21" rx="4" fill="#1D4E89"/>
-          <rect x="2" y="5" width="24" height="6" rx="3" fill="#163C6B"/>
-          <rect x="7" y="2" width="3" height="6" rx="1.5" fill="#1F2933"/>
-          <rect x="18" y="2" width="3" height="6" rx="1.5" fill="#1F2933"/>
-          <path d="M8 18l4 4 8-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="2" y="5" width="24" height="21" rx="5" fill="#FFFFFF"/>
+          <rect x="2" y="5" width="24" height="6" rx="3" fill="#F59E0B"/>
+          <rect x="7" y="2" width="3" height="6" rx="1.5" fill="#DCE6F2"/>
+          <rect x="18" y="2" width="3" height="6" rx="1.5" fill="#DCE6F2"/>
+          <path d="M8 18l4 4 8-8" stroke="#1D4E89" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <span>PlanEx</span>
       </a>
@@ -26,6 +26,8 @@
         <ul class="nav">
           <li><a href="#examenes" data-route="examenes" data-i18n="nav.exams">Mis exámenes</a></li>
           <li><a href="#plan" data-route="plan" data-i18n="nav.plan">Mi plan</a></li>
+          <li><a href="#calendario" data-route="calendario" data-i18n="nav.calendar">Calendario</a></li>
+          <li><a href="#estadisticas" data-route="estadisticas" data-i18n="nav.stats">Estadísticas</a></li>
           <li><a href="#ajustes" data-route="ajustes" data-i18n="nav.settings">Ajustes</a></li>
         </ul>
       </nav>
@@ -58,6 +60,8 @@
           </a>
         </div>
       </div>
+
+      <div id="next-exam" class="next-exam" hidden></div>
 
       <section id="subject-form-panel" class="panel" hidden aria-labelledby="h-subject-form">
         <h2 id="h-subject-form">Añadir asignatura</h2>
@@ -104,7 +108,6 @@
       </section>
 
       <div id="exams-list"></div>
-      <p id="next-exam" class="next-exam" hidden></p>
     </section>
 
     <section id="crear-plan" class="view" hidden aria-labelledby="h-wizard">
@@ -177,7 +180,12 @@
           </button>
           <button type="button" class="btn btn--secondary" id="btn-this-week" data-i18n="plan.thisWeek">Esta semana</button>
         </div>
-        <button type="button" class="btn btn--secondary" id="btn-regen" data-i18n="plan.regen">Regenerar plan</button>
+        <div class="page-actions">
+          <button type="button" class="btn btn--secondary" id="btn-print">
+            <span aria-hidden="true">🖨</span> <span data-i18n="plan.print">Imprimir</span>
+          </button>
+          <button type="button" class="btn btn--secondary" id="btn-regen" data-i18n="plan.regen">Regenerar plan</button>
+        </div>
       </div>
 
       <div id="plan-empty" class="empty" hidden>
@@ -199,6 +207,59 @@
       </div>
     </section>
 
+    <section id="calendario" class="view" hidden aria-labelledby="h-calendario">
+      <div class="page-head plan-head">
+        <div>
+          <h1 id="h-calendario" tabindex="-1" data-i18n="cal.title">Calendario</h1>
+          <p id="cal-summary" class="muted"></p>
+        </div>
+        <div class="week-nav">
+          <button type="button" class="btn btn--secondary btn--icon" id="btn-prev-month"
+                  aria-label="Mes anterior" data-i18n-attr="aria-label:cal.prev">
+            <span aria-hidden="true">◀</span>
+          </button>
+          <h2 id="month-name" class="week-range" tabindex="-1"></h2>
+          <button type="button" class="btn btn--secondary btn--icon" id="btn-next-month"
+                  aria-label="Mes siguiente" data-i18n-attr="aria-label:cal.next">
+            <span aria-hidden="true">▶</span>
+          </button>
+          <button type="button" class="btn btn--secondary" id="btn-this-month" data-i18n="cal.thisMonth">Este mes</button>
+        </div>
+      </div>
+      <div id="cal-grid"></div>
+      <p class="hint" data-i18n="cal.hint">Pulsa el número de un día con estudio para verlo en Mi plan.</p>
+    </section>
+
+    <section id="estadisticas" class="view" hidden aria-labelledby="h-estadisticas">
+      <h1 id="h-estadisticas" tabindex="-1" data-i18n="stats.title">Estadísticas</h1>
+
+      <div id="stats-empty" class="empty" hidden>
+        <p data-i18n="stats.empty">Las estadísticas aparecen cuando tienes un plan. Créalo en tres pasos.</p>
+        <a class="btn btn--primary" href="#crear-plan">
+          <span data-i18n="exams.createPlan">Crear plan</span> <span aria-hidden="true">▶</span>
+        </a>
+      </div>
+
+      <div id="stats-content">
+        <ul id="stats-tiles" class="stats-tiles"></ul>
+
+        <section class="panel" aria-labelledby="h-by-subject">
+          <h2 id="h-by-subject" data-i18n="stats.bySubject">Horas por asignatura</h2>
+          <div id="stats-subjects" class="scroll-x" tabindex="0" role="region" aria-labelledby="h-by-subject"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="h-by-week">
+          <h2 id="h-by-week" data-i18n="stats.byWeek">Horas por semana</h2>
+          <p class="muted small" data-i18n="stats.byWeek.hint">Cada columna es una semana: la parte clara es lo planificado y la oscura lo ya estudiado.</p>
+          <p class="chart-legend" aria-hidden="true">
+            <span class="chart-key chart-key--plan"></span> <span data-i18n="stats.legend.planned">Planificadas</span>
+            <span class="chart-key chart-key--done"></span> <span data-i18n="stats.legend.done">Estudiadas</span>
+          </p>
+          <div id="stats-weeks"></div>
+        </section>
+      </div>
+    </section>
+
     <section id="ajustes" class="view" hidden aria-labelledby="h-ajustes">
       <h1 id="h-ajustes" tabindex="-1" data-i18n="settings.title">Ajustes</h1>
 
@@ -208,6 +269,29 @@
         <label class="radio"><input type="radio" name="block" value="0.5"> <span data-i18n="settings.block.05">Media hora</span></label>
         <p class="hint" data-i18n="settings.block.hint">Se aplica la próxima vez que generes o regeneres el plan.</p>
       </fieldset>
+
+      <fieldset class="box">
+        <legend data-i18n="settings.theme.legend">Apariencia</legend>
+        <label class="radio"><input type="radio" name="theme" value="system"> <span data-i18n="settings.theme.system">Como el sistema</span></label>
+        <label class="radio"><input type="radio" name="theme" value="light"> <span data-i18n="settings.theme.light">Claro</span></label>
+        <label class="radio"><input type="radio" name="theme" value="dark"> <span data-i18n="settings.theme.dark">Oscuro</span></label>
+        <p class="hint" data-i18n="settings.theme.hint">El modo oscuro cansa menos la vista si estudias de noche.</p>
+      </fieldset>
+
+      <section class="box" aria-labelledby="h-backup">
+        <h2 id="h-backup" data-i18n="settings.backup">Copia de seguridad</h2>
+        <p class="muted" data-i18n="settings.backup.hint">Guarda tus datos en un archivo para pasarlos a otro ordenador o no perderlos.</p>
+        <div class="page-actions">
+          <button type="button" class="btn btn--secondary" id="btn-export">
+            <span aria-hidden="true">⬇</span> <span data-i18n="settings.export">Descargar copia</span>
+          </button>
+          <button type="button" class="btn btn--secondary" id="btn-import" aria-describedby="err-import">
+            <span aria-hidden="true">⬆</span> <span data-i18n="settings.import">Cargar copia</span>
+          </button>
+        </div>
+        <input type="file" id="file-import" accept=".json,application/json" hidden>
+        <p class="error" id="err-import" hidden></p>
+      </section>
 
       <section class="box" aria-labelledby="h-data">
         <h2 id="h-data" data-i18n="settings.data">Datos</h2>
