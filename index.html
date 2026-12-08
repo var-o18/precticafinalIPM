@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis exámenes · PlanEx</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip">Saltar al contenido</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="logo" href="#examenes">
+        <svg class="logo__icon" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+          <rect x="2" y="5" width="24" height="21" rx="4" fill="#1D4E89"/>
+          <rect x="2" y="5" width="24" height="6" rx="3" fill="#163C6B"/>
+          <rect x="7" y="2" width="3" height="6" rx="1.5" fill="#1F2933"/>
+          <rect x="18" y="2" width="3" height="6" rx="1.5" fill="#1F2933"/>
+          <path d="M8 18l4 4 8-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>PlanEx</span>
+      </a>
+
+      <nav aria-label="Principal" data-i18n-attr="aria-label:nav.label">
+        <ul class="nav">
+          <li><a href="#examenes" data-route="examenes" data-i18n="nav.exams">Mis exámenes</a></li>
+          <li><a href="#plan" data-route="plan" data-i18n="nav.plan">Mi plan</a></li>
+          <li><a href="#ajustes" data-route="ajustes" data-i18n="nav.settings">Ajustes</a></li>
+        </ul>
+      </nav>
+
+      <div class="lang">
+        <label for="lang-select" data-i18n="lang.label">Idioma</label>
+        <select id="lang-select">
+          <option value="es" lang="es">Español (ES)</option>
+          <option value="en" lang="en">English (EN)</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+
+    <section id="examenes" class="view" aria-labelledby="h-examenes">
+      <div class="page-head">
+        <div>
+          <h1 id="h-examenes" tabindex="-1" data-i18n="exams.title">Mis exámenes</h1>
+          <p id="exams-summary" class="muted"></p>
+        </div>
+        <div class="page-actions">
+          <button type="button" class="btn btn--secondary" id="btn-add-subject"
+                  aria-expanded="false" aria-controls="subject-form-panel">
+            <span aria-hidden="true">+</span> <span data-i18n="exams.add">Añadir asignatura</span>
+          </button>
+          <a class="btn btn--primary" href="#crear-plan" id="btn-create-plan">
+            <span data-i18n="exams.createPlan">Crear plan</span> <span aria-hidden="true">▶</span>
+          </a>
+        </div>
+      </div>
+
+      <section id="subject-form-panel" class="panel" hidden aria-labelledby="h-subject-form">
+        <h2 id="h-subject-form">Añadir asignatura</h2>
+        <form id="subject-form" novalidate>
+          <p class="muted small" data-i18n="form.required">Los campos marcados con * son obligatorios.</p>
+          <div class="form-grid">
+            <div class="field field--wide">
+              <label for="f-name"><span data-i18n="form.name">Nombre</span> <span aria-hidden="true">*</span></label>
+              <input id="f-name" type="text" dir="auto" required autocomplete="off" maxlength="60"
+                     aria-describedby="err-name">
+              <p class="error" id="err-name" hidden></p>
+            </div>
+            <div class="field">
+              <label for="f-date"><span data-i18n="form.date">Fecha del examen</span> <span aria-hidden="true">*</span></label>
+              <input id="f-date" type="date" required aria-describedby="hint-date err-date">
+              <p class="hint" id="hint-date"></p>
+              <p class="error" id="err-date" hidden></p>
+            </div>
+            <div class="field">
+              <label for="f-difficulty" data-i18n="form.difficulty">Dificultad</label>
+              <select id="f-difficulty" aria-describedby="hint-difficulty">
+                <option value="low" data-i18n="diff.low.cap">Baja</option>
+                <option value="medium" data-i18n="diff.medium.cap">Media</option>
+                <option value="high" data-i18n="diff.high.cap">Alta</option>
+              </select>
+              <p class="hint" id="hint-difficulty"></p>
+            </div>
+            <div class="field">
+              <label for="f-hours"><span data-i18n="form.hours">Horas estimadas</span> <span aria-hidden="true">*</span></label>
+              <div class="input-unit">
+                <input id="f-hours" type="text" inputmode="decimal" required autocomplete="off"
+                       aria-describedby="hint-hours err-hours">
+                <span aria-hidden="true">h</span>
+              </div>
+              <p class="hint" id="hint-hours"></p>
+              <p class="error" id="err-hours" hidden></p>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn--secondary" id="btn-cancel-form" data-i18n="form.cancel">Cancelar</button>
+            <button type="submit" class="btn btn--primary" data-i18n="form.save">Guardar</button>
+          </div>
+        </form>
+      </section>
+
+      <div id="exams-list"></div>
+      <p id="next-exam" class="next-exam" hidden></p>
+    </section>
+
+    <section id="crear-plan" class="view" hidden aria-labelledby="h-wizard">
+      <h1 id="h-wizard" tabindex="-1" data-i18n="wiz.title">Crear plan de estudio</h1>
+
+      <div class="steps-bar">
+        <ol class="steps" id="wiz-steps" aria-label="Pasos del asistente" data-i18n-attr="aria-label:wiz.stepsLabel">
+          <li data-step="1"><span class="steps__num" aria-hidden="true">1</span><span data-i18n="wiz.s1">Asignaturas</span><span class="steps__state"></span></li>
+          <li data-step="2"><span class="steps__num" aria-hidden="true">2</span><span data-i18n="wiz.s2">Disponibilidad</span><span class="steps__state"></span></li>
+          <li data-step="3"><span class="steps__num" aria-hidden="true">3</span><span data-i18n="wiz.s3">Revisar y generar</span><span class="steps__state"></span></li>
+        </ol>
+        <p class="steps__count" id="wiz-count"></p>
+      </div>
+
+      <div id="wiz-step-1" class="wiz-step">
+        <h2 tabindex="-1" data-i18n="wiz.s1.q">¿Qué asignaturas quieres incluir en el plan?</h2>
+        <div id="wiz-subjects"></div>
+        <p class="error" id="err-wiz-subjects" hidden></p>
+        <p class="muted">
+          <span data-i18n="wiz.s1.manage">Para añadir o cambiar asignaturas, ve a</span>
+          <a href="#examenes" data-i18n="nav.exams">Mis exámenes</a>.
+        </p>
+      </div>
+
+      <div id="wiz-step-2" class="wiz-step" hidden>
+        <div class="wiz-body">
+          <div>
+            <fieldset class="avail" aria-describedby="hint-avail err-avail">
+              <legend><h2 tabindex="-1" data-i18n="wiz.s2.q">¿Cuántas horas puedes estudiar cada día?</h2></legend>
+              <p class="hint" id="hint-avail"></p>
+              <div class="avail-grid" id="avail-grid"></div>
+              <p class="error" id="err-avail" hidden></p>
+            </fieldset>
+            <div class="totals" id="wiz-totals" aria-live="polite"></div>
+          </div>
+          <aside class="tip" aria-labelledby="h-tip">
+            <h3 id="h-tip" data-i18n="wiz.tipTitle">Consejo</h3>
+            <p data-i18n="wiz.tip">Deja al menos un día libre a la semana para descansar.</p>
+          </aside>
+        </div>
+      </div>
+
+      <div id="wiz-step-3" class="wiz-step" hidden>
+        <h2 tabindex="-1" data-i18n="wiz.s3.q">Revisa tu plan antes de generarlo</h2>
+        <div id="wiz-review"></div>
+      </div>
+
+      <div class="wiz-nav">
+        <button type="button" class="btn btn--secondary" id="btn-wiz-back">
+          <span aria-hidden="true">◀</span> <span data-i18n="wiz.back">Atrás</span>
+        </button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn--secondary" id="btn-wiz-draft" data-i18n="wiz.draft">Guardar borrador</button>
+        <button type="button" class="btn btn--primary" id="btn-wiz-next"></button>
+      </div>
+    </section>
+
+    <section id="plan" class="view" hidden aria-labelledby="h-plan">
+      <div class="page-head plan-head">
+        <h1 id="h-plan" tabindex="-1" data-i18n="plan.title">Mi plan</h1>
+        <div class="week-nav" id="week-nav">
+          <button type="button" class="btn btn--secondary btn--icon" id="btn-prev-week"
+                  aria-label="Semana anterior" data-i18n-attr="aria-label:plan.prev">
+            <span aria-hidden="true">◀</span>
+          </button>
+          <h2 id="week-range" class="week-range"></h2>
+          <button type="button" class="btn btn--secondary btn--icon" id="btn-next-week"
+                  aria-label="Semana siguiente" data-i18n-attr="aria-label:plan.next">
+            <span aria-hidden="true">▶</span>
+          </button>
+          <button type="button" class="btn btn--secondary" id="btn-this-week" data-i18n="plan.thisWeek">Esta semana</button>
+        </div>
+        <button type="button" class="btn btn--secondary" id="btn-regen" data-i18n="plan.regen">Regenerar plan</button>
+      </div>
+
+      <div id="plan-empty" class="empty" hidden>
+        <p data-i18n="plan.empty">Todavía no tienes un plan. Créalo en tres pasos.</p>
+        <a class="btn btn--primary" href="#crear-plan">
+          <span data-i18n="exams.createPlan">Crear plan</span> <span aria-hidden="true">▶</span>
+        </a>
+      </div>
+
+      <div id="plan-content">
+        <div id="plan-notices"></div>
+        <div class="plan-layout">
+          <div id="week-grid" class="week"></div>
+          <aside class="panel progress-panel" aria-labelledby="h-progress">
+            <h2 id="h-progress" data-i18n="plan.progress">Progreso</h2>
+            <div id="progress-list"></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="ajustes" class="view" hidden aria-labelledby="h-ajustes">
+      <h1 id="h-ajustes" tabindex="-1" data-i18n="settings.title">Ajustes</h1>
+
+      <fieldset class="box">
+        <legend data-i18n="settings.block.legend">Tamaño de los bloques de estudio</legend>
+        <label class="radio"><input type="radio" name="block" value="1"> <span data-i18n="settings.block.1">1 hora</span></label>
+        <label class="radio"><input type="radio" name="block" value="0.5"> <span data-i18n="settings.block.05">Media hora</span></label>
+        <p class="hint" data-i18n="settings.block.hint">Se aplica la próxima vez que generes o regeneres el plan.</p>
+      </fieldset>
+
+      <section class="box" aria-labelledby="h-data">
+        <h2 id="h-data" data-i18n="settings.data">Datos</h2>
+        <p class="muted" data-i18n="settings.data.hint">Todo se guarda solo en este navegador.</p>
+        <div class="page-actions">
+          <button type="button" class="btn btn--secondary" id="btn-sample" data-i18n="settings.sample">Cargar datos de ejemplo</button>
+          <button type="button" class="btn btn--secondary" id="btn-reset" data-i18n="settings.reset">Borrar todos los datos</button>
+        </div>
+      </section>
+
+      <section class="box" aria-labelledby="h-keys">
+        <h2 id="h-keys" data-i18n="settings.keys">Uso con teclado</h2>
+        <ul class="keys">
+          <li><kbd>Tab</kbd> / <kbd>⇧ Tab</kbd> — <span data-i18n="settings.keys.tab">moverse entre controles.</span></li>
+          <li><kbd>Enter</kbd> — <span data-i18n="settings.keys.enter">activar botones y enlaces; en un formulario, guardar.</span></li>
+          <li><kbd>Espacio</kbd> — <span data-i18n="settings.keys.space">marcar o desmarcar casillas.</span></li>
+          <li><kbd>Esc</kbd> — <span data-i18n="settings.keys.esc">cerrar un diálogo o el formulario.</span></li>
+          <li><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Z</kbd> — <span data-i18n="settings.keys.undo">deshacer la última asignatura eliminada.</span></li>
+        </ul>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="dlg-confirm" aria-labelledby="dlg-title" aria-describedby="dlg-body">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 id="dlg-title" data-i18n="dlg.title">Confirmar</h2>
+        <button type="submit" value="cancel" class="icon-btn"
+                aria-label="Cerrar" data-i18n-attr="aria-label:dlg.close"><span aria-hidden="true">✕</span></button>
+      </div>
+      <div id="dlg-body"></div>
+      <div class="dlg-actions">
+        <button type="submit" value="cancel" class="btn btn--secondary" id="dlg-cancel" data-i18n="dlg.cancel">Cancelar</button>
+        <button type="submit" value="confirm" class="btn btn--primary" id="dlg-ok" data-i18n="dlg.ok">Aceptar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast">
+    <p id="toast-text" role="status"></p>
+    <button type="button" class="toast-undo" id="btn-undo" hidden data-i18n="toast.undo">Deshacer</button>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/planificador.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
