@@ -329,7 +329,7 @@
     caja.className = 'next-exam c' + proximo.color;
     caja.innerHTML =
       '<p class="next-exam__label">' + esc(t('exams.nextLabel')) + '</p>' +
-      '<p class="next-exam__name">' + esc(proximo.name) + '</p>' +
+      '<div class="next-exam__name">' + esc(proximo.name) + '</div>' +
       '<p class="next-exam__date">' + esc(I.fmtDateLong(proximo.examDate)) + '</p>' +
       '<p class="next-exam__count"><span class="next-exam__num">' + esc(I.fmtNum(dias)) + '</span> ' +
         esc(I.plural('nextDays', dias)) + '</p>';
@@ -966,7 +966,7 @@
     var paraLector = ': ' + a.name + ', ' + I.fmtDateNoYear(fecha) + ', ' + I.fmtHours(sesion.hours);
 
     return '<li class="session c' + a.color + (sesion.done ? ' is-done' : '') + '">' +
-      '<p class="session__name">' + esc(a.name) + '</p>' +
+      '<div class="session__name">' + esc(a.name) + '</div>' +
       '<p class="session__meta">' + esc(detalle) + '</p>' +
       '<label class="check">' +
         '<input type="checkbox" data-id="' + sesion.id + '"' + (sesion.done ? ' checked' : '') + '>' +
@@ -993,7 +993,7 @@
     }).join('');
 
     $('#progress-list').innerHTML = filas +
-      '<p class="prog-week">' + esc(t('plan.weekProgress', { done: I.fmtNum(hechas), total: I.fmtHours(total) })) + '</p>';
+      '<div class="prog-week">' + esc(t('plan.weekProgress', { done: I.fmtNum(hechas), total: I.fmtHours(total) })) + '</div>';
   }
 
   function alMarcarSesion(e) {
@@ -1187,8 +1187,8 @@
       { label: t('stats.left'), value: I.plural('days', Math.max(0, P.diffDays(HOY, ultimo))), detail: I.fmtDateNoYear(ultimo) }
     ];
     $('#stats-tiles').innerHTML = datosTarjetas.map(function (d) {
-      return '<li class="stat"><p class="stat__label">' + esc(d.label) + '</p>' +
-        '<p class="stat__value">' + esc(d.value) + '</p>' +
+      return '<li class="stat"><div class="stat__label">' + esc(d.label) + '</div>' +
+        '<div class="stat__value">' + esc(d.value) + '</div>' +
         '<p class="stat__detail">' + esc(d.detail) + '</p></li>';
     }).join('');
 

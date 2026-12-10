@@ -4,7 +4,9 @@ Planificador de estudio para la época de exámenes. Añades tus asignaturas con
 
 ## Cómo abrirlo
 
-Abre `index.html` en el navegador. No necesita servidor ni instalación. Los datos se guardan en el propio navegador (localStorage).
+Versión publicada: https://practicafinalipm.vercel.app
+
+También puedes abrir `index.html` en el navegador. No necesita servidor ni instalación. Los datos se guardan en el propio navegador (localStorage).
 
 Para probar con datos ya preparados: **Ajustes → Cargar datos de ejemplo**.
 
